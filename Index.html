@@ -1,0 +1,1783 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Cây Thần Sinh Mệnh</title>
+  <style>
+    @font-face {
+      font-family: 'CookieRunUserFont';
+      src: url('https://raw.githubusercontent.com/mytho752024-stack/Hi/main/font_in_dam_vua.otf') format('opentype'),
+           url('font_in_dam_vua.otf') format('opentype'),
+           url('font_in_dam_vua_2.otf') format('opentype'),
+           local('SRN CookieRun Bold'),
+           local('CookieRun-Bold'),
+           local('CookieRun Bold');
+      font-weight: normal;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --active-font: 'CookieRunUserFont', sans-serif;
+      --font-scale: 1;
+      --panel-bg: rgba(14, 24, 28, 0.72);
+      --panel-border: rgba(255, 255, 255, 0.14);
+      --accent: #22c58b;
+      --accent-glow: rgba(34, 197, 139, 0.35);
+      --text-main: #f3f8f6;
+      --text-muted: #9eb3ad;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: var(--active-font) !important;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #0d1b22;
+      color: var(--text-main);
+      font-size: calc(14px * var(--font-scale));
+    }
+
+    #gameCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      z-index: 1;
+    }
+
+    /* HUD OVERLAY */
+    .hud-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 12px;
+    }
+
+    .pointer-auto {
+      pointer-events: auto;
+    }
+
+    /* TOP BAR */
+    .top-section {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .top-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .pill-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .pill {
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border-radius: 999px;
+      padding: 6px 11px;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 0.85em;
+      color: var(--text-main);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+      cursor: pointer;
+      transition: transform 0.12s ease, background 0.2s ease, border-color 0.2s ease;
+    }
+
+    .pill:active {
+      transform: scale(0.95);
+    }
+
+    .pill.active {
+      border-color: var(--accent);
+      background: rgba(34, 197, 139, 0.22);
+    }
+
+    .weather-badge {
+      color: #fde047;
+    }
+
+    .coin-badge {
+      color: #fbbf24;
+    }
+
+    /* STATS & ITEMS ROW */
+    .middle-top-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      margin-top: 2px;
+    }
+
+    .stats-card {
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border-radius: 16px;
+      padding: 10px 12px;
+      width: 215px;
+      max-width: 56vw;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.28);
+    }
+
+    .stat-item {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .stat-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.78em;
+      color: #dbe9e4;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 5px;
+      background: rgba(255, 255, 255, 0.12);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.3s ease, background-color 0.3s ease;
+    }
+
+    .soil-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-top: 4px;
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+      font-size: 0.78em;
+    }
+
+    .right-items {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      align-items: flex-end;
+    }
+
+    .item-pill {
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      backdrop-filter: blur(10px);
+      border-radius: 999px;
+      padding: 6px 10px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.8em;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+      transition: transform 0.12s ease;
+    }
+
+    .item-pill:active {
+      transform: scale(0.94);
+    }
+
+    .item-count {
+      background: var(--accent);
+      color: #062419;
+      border-radius: 999px;
+      padding: 1px 6px;
+      font-size: 0.85em;
+    }
+
+    /* TOAST BANNER */
+    .toast-banner {
+      align-self: center;
+      background: rgba(16, 46, 38, 0.88);
+      border: 1px solid rgba(52, 211, 153, 0.5);
+      color: #a7f3d0;
+      padding: 7px 16px;
+      border-radius: 999px;
+      font-size: 0.85em;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.3);
+      transition: opacity 0.3s ease, transform 0.3s ease;
+      text-align: center;
+      max-width: 90vw;
+    }
+
+    .toast-banner.warn {
+      background: rgba(110, 24, 24, 0.88);
+      border-color: rgba(248, 113, 113, 0.6);
+      color: #fecaca;
+    }
+
+    /* BOTTOM DOCK */
+    .bottom-dock {
+      align-self: center;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-radius: 20px;
+      padding: 8px 10px;
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 6px;
+      width: 100%;
+      max-width: 480px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+    }
+
+    .action-btn {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid transparent;
+      border-radius: 14px;
+      padding: 8px 4px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      color: var(--text-main);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .action-btn:hover {
+      background: rgba(255, 255, 255, 0.1);
+    }
+
+    .action-btn:active {
+      transform: scale(0.92);
+      border-color: var(--accent);
+      background: rgba(34, 197, 139, 0.2);
+    }
+
+    .action-btn.urgent {
+      border-color: rgba(250, 204, 21, 0.7);
+      background: rgba(250, 204, 21, 0.14);
+      animation: pulseUrgent 1.6s infinite;
+    }
+
+    @keyframes pulseUrgent {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(250, 204, 21, 0.35); }
+      50% { box-shadow: 0 0 0 5px rgba(250, 204, 21, 0); }
+    }
+
+    .action-icon {
+      font-size: 1.25em;
+      line-height: 1;
+    }
+
+    .action-label {
+      font-size: 0.7em;
+      text-align: center;
+      white-space: nowrap;
+    }
+
+    /* MODALS */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 12, 15, 0.68);
+      backdrop-filter: blur(6px);
+      z-index: 50;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      background: #132126;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 22px;
+      width: 100%;
+      max-width: 420px;
+      padding: 18px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      max-height: 86vh;
+      overflow-y: auto;
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .modal-title {
+      font-size: 1.15em;
+      color: #4ade80;
+    }
+
+    .close-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      background: rgba(255, 255, 255, 0.06);
+      color: #fff;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .modal-box {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-radius: 14px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .modal-box-title {
+      font-size: 0.92em;
+      color: #fff;
+    }
+
+    .modal-box-desc {
+      font-size: 0.8em;
+      color: var(--text-muted);
+      line-height: 1.4;
+    }
+
+    .primary-btn {
+      background: var(--accent);
+      color: #05261a;
+      border: none;
+      border-radius: 12px;
+      padding: 10px 14px;
+      font-size: 0.9em;
+      cursor: pointer;
+      text-align: center;
+      box-shadow: 0 4px 14px var(--accent-glow);
+      transition: transform 0.12s ease, filter 0.15s ease;
+    }
+
+    .primary-btn:active {
+      transform: scale(0.97);
+    }
+
+    .file-input-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(0, 0, 0, 0.25);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 0.82em;
+    }
+
+    .file-btn {
+      background: #e2e8f0;
+      color: #0f172a;
+      border: none;
+      border-radius: 6px;
+      padding: 4px 10px;
+      cursor: pointer;
+      font-size: 0.9em;
+      white-space: nowrap;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: #3b82f6;
+    }
+
+    .preview-box {
+      background: rgba(0, 0, 0, 0.3);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 0.95em;
+      color: #f8fafc;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .shop-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .buy-btn {
+      background: rgba(34, 197, 139, 0.2);
+      border: 1px solid var(--accent);
+      color: #6ee7b7;
+      border-radius: 10px;
+      padding: 6px 12px;
+      cursor: pointer;
+      font-size: 0.85em;
+      white-space: nowrap;
+    }
+
+    .log-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 240px;
+      overflow-y: auto;
+      font-size: 0.82em;
+      color: #cbd5e1;
+    }
+
+    .log-entry {
+      padding: 6px 10px;
+      background: rgba(255, 255, 255, 0.04);
+      border-radius: 8px;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="gameCanvas"></canvas>
+
+  <div class="hud-layer">
+    <!-- TOP AREA -->
+    <div class="top-section">
+      <div class="top-row">
+        <div class="pill-group pointer-auto">
+          <div class="pill" id="dayPill">📅 Ngày 1</div>
+          <div class="pill coin-badge" id="coinPill">🪙 150</div>
+          <div class="pill weather-badge" id="weatherPill" title="Bấm để đổi thời tiết thử nghiệm">☀️ Nắng Ấm</div>
+        </div>
+
+        <div class="pill-group pointer-auto">
+          <button class="pill" id="btnOpenFont">A Font</button>
+          <button class="pill" id="btnPause">⏸</button>
+          <button class="pill" id="btnSpeed">⚡ x1</button>
+          <button class="pill" id="btnAudio">🔊 Chill</button>
+        </div>
+      </div>
+
+      <div class="top-row">
+        <div class="pill-group pointer-auto">
+          <button class="pill" id="btnShop">🛒 Shop</button>
+          <button class="pill" id="btnBadges">🏅 Huy hiệu</button>
+          <button class="pill" id="btnLog">📋 Log</button>
+          <button class="pill" id="btnSnap">📷 Chụp</button>
+        </div>
+      </div>
+
+      <div class="middle-top-row">
+        <!-- STATS PANEL -->
+        <div class="stats-card pointer-auto">
+          <div class="stat-item">
+            <div class="stat-header"><span>💧 Nước</span><span id="valWater">90%</span></div>
+            <div class="progress-track"><div class="progress-fill" id="barWater" style="width:90%;background:#38bdf8;"></div></div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-header"><span>❤️ Sức khỏe</span><span id="valHealth">95%</span></div>
+            <div class="progress-track"><div class="progress-fill" id="barHealth" style="width:95%;background:#4ade80;"></div></div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-header"><span>🌱 Dinh dưỡng</span><span id="valNutrition">85%</span></div>
+            <div class="progress-track"><div class="progress-fill" id="barNutrition" style="width:85%;background:#fbbf24;"></div></div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-header"><span>⚡ Năng lượng</span><span id="valEnergy">92%</span></div>
+            <div class="progress-track"><div class="progress-fill" id="barEnergy" style="width:92%;background:#c084fc;"></div></div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-header"><span>🛡️ Ổn định</span><span id="valStability">100%</span></div>
+            <div class="progress-track"><div class="progress-fill" id="barStability" style="width:100%;background:#2dd4bf;"></div></div>
+          </div>
+          <div class="soil-row">
+            <span style="color:#9eb3ad;">Đất:</span>
+            <span id="valSoil" style="color:#38bdf8;">Ẩm tốt</span>
+          </div>
+        </div>
+
+        <!-- RIGHT SPECIAL ITEMS -->
+        <div class="right-items pointer-auto">
+          <div class="item-pill" id="useMagicWater">
+            <span>💧 Nước Phép</span>
+            <span class="item-count" id="cntMagicWater">1</span>
+          </div>
+          <div class="item-pill" id="usePesticide">
+            <span>🧪 Thuốc Sâu</span>
+            <span class="item-count" id="cntPesticide">1</span>
+          </div>
+          <div class="item-pill" id="useSacredSeed">
+            <span>🌰 Hạt Thần</span>
+            <span class="item-count" id="cntSacredSeed">1</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="toast-banner" id="toastBanner">Chào mừng bạn đến với Cây Thần Sinh Mệnh!</div>
+    </div>
+
+    <!-- BOTTOM ACTION BAR -->
+    <div class="bottom-dock pointer-auto">
+      <button class="action-btn" id="actWater">
+        <span class="action-icon">🚿</span>
+        <span class="action-label">Tưới Nước</span>
+      </button>
+      <button class="action-btn" id="actBug">
+        <span class="action-icon">🐛</span>
+        <span class="action-label">Bắt Sâu</span>
+      </button>
+      <button class="action-btn" id="actFertilize">
+        <span class="action-icon">🌿</span>
+        <span class="action-label">Bón Phân</span>
+      </button>
+      <button class="action-btn" id="actPrune">
+        <span class="action-icon">✂️</span>
+        <span class="action-label">Cắt Tỉa</span>
+      </button>
+      <button class="action-btn" id="actSoil">
+        <span class="action-icon">🔍</span>
+        <span class="action-label">Kiểm Tra Đất</span>
+      </button>
+      <button class="action-btn" id="actProtect">
+        <span class="action-icon">🛡️</span>
+        <span class="action-label">Bảo Vệ</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- MODAL: FONT SETTINGS -->
+  <div class="modal-backdrop" id="modalFont">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div class="modal-title">Tùy Chỉnh Font Chữ</div>
+        <button class="close-btn" data-close="modalFont">✕</button>
+      </div>
+
+      <div class="modal-box">
+        <div class="modal-box-title">Font CookieRun (font_in_dam_vua.otf)</div>
+        <div class="modal-box-desc" id="fontStatusDesc">Đang áp dụng font CookieRun từ GitHub cho toàn bộ chữ & khung cảnh.</div>
+        <button class="primary-btn" id="btnApplyCookieRun">Dùng CookieRun Font</button>
+      </div>
+
+      <div class="modal-box">
+        <div class="modal-box-title">Nạp trực tiếp tệp font_in_dam_vua.otf</div>
+        <div class="modal-box-desc">Nếu muốn dùng file khác trong máy, chọn tệp .otf/.ttf tại đây:</div>
+        <div class="file-input-wrap">
+          <button class="file-btn" id="btnTriggerFile">Chọn tệp</button>
+          <span id="fileNameDisplay" style="color:#94a3b8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">font_in_dam_vua.otf</span>
+          <input type="file" id="fontFileInput" accept=".ttf,.otf,.woff,.woff2" style="display:none;" />
+        </div>
+      </div>
+
+      <div class="modal-box">
+        <div class="modal-header">
+          <span class="modal-box-title">Cỡ chữ (<span id="fontScaleLabel">100%</span>)</span>
+        </div>
+        <input type="range" id="fontScaleSlider" min="80" max="125" value="100" />
+      </div>
+
+      <div class="modal-box">
+        <div class="modal-box-title">Xem trước</div>
+        <div class="preview-box">Cây Thần Sinh Mệnh — 1234567890</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: SHOP -->
+  <div class="modal-backdrop" id="modalShop">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div class="modal-title">Cửa Hàng Vật Phẩm</div>
+        <button class="close-btn" data-close="modalShop">✕</button>
+      </div>
+      <div class="modal-box">
+        <div class="shop-row">
+          <div>
+            <div class="modal-box-title">💧 Nước Phép</div>
+            <div class="modal-box-desc">Cân bằng độ ẩm, giải ngập úng & hồi 30% sức khỏe.</div>
+          </div>
+          <button class="buy-btn" data-buy="magicWater" data-cost="40">40 🪙</button>
+        </div>
+      </div>
+      <div class="modal-box">
+        <div class="shop-row">
+          <div>
+            <div class="modal-box-title">🧪 Thuốc Sâu Thảo Mộc</div>
+            <div class="modal-box-desc">Diệt sạch sâu bệnh & tăng ổn định 25%.</div>
+          </div>
+          <button class="buy-btn" data-buy="pesticide" data-cost="35">35 🪙</button>
+        </div>
+      </div>
+      <div class="modal-box">
+        <div class="shop-row">
+          <div>
+            <div class="modal-box-title">🌰 Hạt Thần Sinh Mệnh</div>
+            <div class="modal-box-desc">Tăng trưởng tán lá, hồi phục héo úa & tuyết đóng băng.</div>
+          </div>
+          <button class="buy-btn" data-buy="sacredSeed" data-cost="60">60 🪙</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: LOG & BADGES -->
+  <div class="modal-backdrop" id="modalInfo">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div class="modal-title" id="infoModalTitle">Nhật Ký Chăm Cây</div>
+        <button class="close-btn" data-close="modalInfo">✕</button>
+      </div>
+      <div class="log-list" id="infoModalList"></div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================
+    // 1. FONT MANAGEMENT (COOKIE RUN FONT FROM GITHUB + LOCAL)
+    // =========================================================
+    const COOKIERUN_FONT_URL = 'https://raw.githubusercontent.com/mytho752024-stack/Hi/main/font_in_dam_vua.otf';
+    let activeCanvasFontFamily = "'CookieRunUserFont', sans-serif";
+
+    function applySingleFont(fontFamilyName, labelText) {
+      activeCanvasFontFamily = fontFamilyName;
+      document.documentElement.style.setProperty('--active-font', fontFamilyName);
+      if (labelText) {
+        document.getElementById('fontStatusDesc').textContent = labelText;
+      }
+    }
+
+    (async function tryAutoLoadFont() {
+      const candidates = [
+        COOKIERUN_FONT_URL,
+        'font_in_dam_vua.otf',
+        'font_in_dam_vua_2.otf'
+      ];
+      for (const url of candidates) {
+        try {
+          const fontFace = new FontFace('CookieRunUserFont', `url('${url}')`);
+          const loaded = await fontFace.load();
+          document.fonts.add(loaded);
+          applySingleFont("'CookieRunUserFont', sans-serif", "Đã nạp font CookieRun thành công cho toàn bộ giao diện.");
+          return;
+        } catch (_) {}
+      }
+    })();
+
+    document.getElementById('btnTriggerFile').addEventListener('click', () => {
+      document.getElementById('fontFileInput').click();
+    });
+
+    document.getElementById('fontFileInput').addEventListener('change', async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      document.getElementById('fileNameDisplay').textContent = file.name;
+      try {
+        const buffer = await file.arrayBuffer();
+        const customFace = new FontFace('CookieRunUploaded', buffer);
+        const loadedFace = await customFace.load();
+        document.fonts.add(loadedFace);
+        applySingleFont("'CookieRunUploaded', 'CookieRunUserFont', sans-serif", `Đang áp dụng font từ tệp: ${file.name}`);
+        showToast(`Đã áp dụng font ${file.name}!`);
+      } catch (err) {
+        showToast('Không thể đọc tệp font này, vui lòng thử file .otf/.ttf hợp lệ!', true);
+      }
+    });
+
+    document.getElementById('btnApplyCookieRun').addEventListener('click', () => {
+      applySingleFont("'CookieRunUserFont', sans-serif", "Đang dùng CookieRun Font cho toàn bộ chữ & khung cảnh.");
+      showToast('Đã áp dụng CookieRun Font!');
+    });
+
+    document.getElementById('fontScaleSlider').addEventListener('input', (e) => {
+      const val = e.target.value;
+      document.getElementById('fontScaleLabel').textContent = `${val}%`;
+      document.documentElement.style.setProperty('--font-scale', val / 100);
+    });
+
+    // =========================================================
+    // 2. WEB AUDIO CHILL AMBIENT ENGINE BY WEATHER
+    // =========================================================
+    class ChillWeatherAudio {
+      constructor() {
+        this.ctx = null;
+        this.enabled = false;
+        this.currentMode = null;
+        this.nodes = [];
+        this.timers = [];
+      }
+
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          this.ctx = new AudioCtx();
+        }
+        if (this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      }
+
+      stopAll() {
+        this.timers.forEach(t => clearInterval(t));
+        this.timers = [];
+        this.nodes.forEach(n => {
+          try { if (n.stop) n.stop(); } catch (_) {}
+          try { if (n.disconnect) n.disconnect(); } catch (_) {}
+        });
+        this.nodes = [];
+      }
+
+      toggle() {
+        this.enabled = !this.enabled;
+        const btn = document.getElementById('btnAudio');
+        if (this.enabled) {
+          this.init();
+          btn.textContent = '🔊 Nhạc Bật';
+          btn.classList.add('active');
+          this.setWeather(state.weather, true);
+        } else {
+          this.stopAll();
+          this.currentMode = null;
+          btn.textContent = '🔇 Tắt Nhạc';
+          btn.classList.remove('active');
+        }
+      }
+
+      createNoiseBuffer(seconds = 3) {
+        const bufferSize = this.ctx.sampleRate * seconds;
+        const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
+        for (let i = 0; i < bufferSize; i++) {
+          const white = Math.random() * 2 - 1;
+          b0 = 0.99886 * b0 + white * 0.0555179;
+          b1 = 0.99332 * b1 + white * 0.0750759;
+          b2 = 0.96900 * b2 + white * 0.1538520;
+          b3 = 0.86650 * b3 + white * 0.3104856;
+          b4 = 0.55000 * b4 + white * 0.5329522;
+          b5 = -0.7616 * b5 - white * 0.0168980;
+          data[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.04;
+          b6 = white * 0.115926;
+        }
+        return buffer;
+      }
+
+      playChillChord(notes) {
+        if (!this.enabled || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        notes.forEach((freq, idx) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now + idx * 0.08);
+
+          gain.gain.setValueAtTime(0.0001, now + idx * 0.08);
+          gain.gain.exponentialRampToValueAtTime(0.022, now + idx * 0.08 + 0.6);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.08 + 4.2);
+
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now + idx * 0.08);
+          osc.stop(now + idx * 0.08 + 4.4);
+        });
+      }
+
+      playBirdChirp() {
+        if (!this.enabled || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const base = 1900 + Math.random() * 900;
+        const chirps = 2 + Math.floor(Math.random() * 2);
+        for (let i = 0; i < chirps; i++) {
+          const t = now + i * 0.14;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(base, t);
+          osc.frequency.exponentialRampToValueAtTime(base * 1.38, t + 0.06);
+          osc.frequency.exponentialRampToValueAtTime(base * 0.92, t + 0.12);
+
+          gain.gain.setValueAtTime(0.0001, t);
+          gain.gain.linearRampToValueAtTime(0.018, t + 0.03);
+          gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.12);
+
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(t);
+          osc.stop(t + 0.13);
+        }
+      }
+
+      setWeather(weatherKey, force = false) {
+        if (!this.enabled) return;
+        this.init();
+        let mode = 'sunny';
+        if (weatherKey === 'rain' || weatherKey === 'flood') mode = 'rain';
+        else if (weatherKey === 'snow' || weatherKey === 'cold') mode = 'snow';
+
+        if (!force && this.currentMode === mode) return;
+        this.currentMode = mode;
+        this.stopAll();
+
+        const chordBank = {
+          sunny: [
+            [261.63, 329.63, 392.00, 493.88],
+            [220.00, 261.63, 329.63, 392.00],
+            [174.61, 220.00, 261.63, 329.63],
+            [196.00, 246.94, 293.66, 392.00]
+          ],
+          rain: [
+            [220.00, 261.63, 329.63, 392.00],
+            [174.61, 220.00, 261.63, 329.63],
+            [146.83, 174.61, 220.00, 261.63],
+            [164.81, 196.00, 246.94, 293.66]
+          ],
+          snow: [
+            [293.66, 349.23, 440.00, 523.25],
+            [261.63, 329.63, 392.00, 493.88],
+            [246.94, 293.66, 369.99, 440.00],
+            [220.00, 261.63, 329.63, 493.88]
+          ]
+        };
+
+        let chordIdx = 0;
+        const playNextChord = () => {
+          const list = chordBank[mode];
+          this.playChillChord(list[chordIdx % list.length]);
+          chordIdx++;
+        };
+        playNextChord();
+        this.timers.push(setInterval(playNextChord, 4800));
+
+        if (mode === 'sunny') {
+          this.playBirdChirp();
+          this.timers.push(setInterval(() => {
+            if (Math.random() < 0.75) this.playBirdChirp();
+          }, 3400));
+        } else if (mode === 'rain') {
+          const noise = this.ctx.createBufferSource();
+          noise.buffer = this.createNoiseBuffer(4);
+          noise.loop = true;
+
+          const filter = this.ctx.createBiquadFilter();
+          filter.type = 'bandpass';
+          filter.frequency.value = 1150;
+          filter.Q.value = 0.65;
+
+          const gain = this.ctx.createGain();
+          gain.gain.value = 0.22;
+
+          noise.connect(filter);
+          filter.connect(gain);
+          gain.connect(this.ctx.destination);
+          noise.start();
+          this.nodes.push(noise, filter, gain);
+        } else if (mode === 'snow') {
+          const noise = this.ctx.createBufferSource();
+          noise.buffer = this.createNoiseBuffer(5);
+          noise.loop = true;
+
+          const filter = this.ctx.createBiquadFilter();
+          filter.type = 'bandpass';
+          filter.frequency.value = 420;
+          filter.Q.value = 3.2;
+
+          const lfo = this.ctx.createOscillator();
+          const lfoGain = this.ctx.createGain();
+          lfo.frequency.value = 0.16;
+          lfoGain.gain.value = 160;
+          lfo.connect(lfoGain);
+          lfoGain.connect(filter.frequency);
+
+          const gain = this.ctx.createGain();
+          gain.gain.value = 0.18;
+
+          noise.connect(filter);
+          filter.connect(gain);
+          gain.connect(this.ctx.destination);
+          noise.start();
+          lfo.start();
+          this.nodes.push(noise, filter, lfo, lfoGain, gain);
+        }
+      }
+    }
+
+    const chillAudio = new ChillWeatherAudio();
+
+    // =========================================================
+    // 3. GAME STATE & WEATHER NEGLECT MECHANICS
+    // =========================================================
+    const WEATHERS = [
+      { key: 'sunny', label: '☀️ Nắng Ấm', skyTop: '#38bdf8', skyMid: '#bae6fd', skyBot: '#fef3c7', sunColor: '#fde047', mountainFar: '#3b6e8c', mountainNear: '#1e465c', groundTop: '#349b68', groundBot: '#134e3a' },
+      { key: 'hot',   label: '🔥 Nắng Nóng', skyTop: '#ea580c', skyMid: '#fb923c', skyBot: '#fde047', sunColor: '#fef08a', mountainFar: '#7c2d12', mountainNear: '#431407', groundTop: '#65a30d', groundBot: '#1a2e05' },
+      { key: 'rain',  label: '🌧️ Mưa Rào', skyTop: '#1e293b', skyMid: '#334155', skyBot: '#475569', sunColor: null,      mountainFar: '#1e293b', mountainNear: '#0f172a', groundTop: '#1f6e5c', groundBot: '#0f3d33' },
+      { key: 'flood', label: '🌊 Mưa Lũ', skyTop: '#0f172a', skyMid: '#1e293b', skyBot: '#334155', sunColor: null,      mountainFar: '#0f172a', mountainNear: '#090d16', groundTop: '#165b54', groundBot: '#0a2e2c' },
+      { key: 'snow',  label: '❄️ Tuyết Rơi', skyTop: '#3b5998', skyMid: '#7fa4d4', skyBot: '#dbeafe', sunColor: '#f8fafc', mountainFar: '#64748b', mountainNear: '#475569', groundTop: '#6096ba', groundBot: '#274c77' }
+    ];
+
+    const state = {
+      day: 1,
+      timeOfDay: 0,
+      coins: 150,
+      weatherIndex: 0,
+      weather: 'sunny',
+      paused: false,
+      speed: 1,
+
+      water: 90,
+      health: 95,
+      nutrition: 85,
+      energy: 92,
+      stability: 100,
+
+      wetLevel: 0.0,
+      wiltLevel: 0.0,
+      snowLevel: 0.0,
+      hasBugs: false,
+      protectedTimer: 0,
+      growthStage: 1.0,
+
+      items: {
+        magicWater: 1,
+        pesticide: 1,
+        sacredSeed: 1
+      },
+      logs: ['Ngày 1: Cây Thần Sinh Mệnh bắt đầu nảy lộc.']
+    };
+
+    function addLog(msg) {
+      state.logs.unshift(`Ngày ${state.day}: ${msg}`);
+      if (state.logs.length > 30) state.logs.pop();
+    }
+
+    let toastTimeout = null;
+    function showToast(msg, isWarn = false) {
+      const el = document.getElementById('toastBanner');
+      el.textContent = msg;
+      el.classList.toggle('warn', isWarn);
+      el.style.opacity = '1';
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        el.style.opacity = '0.88';
+      }, 3200);
+    }
+
+    function setWeatherByIndex(idx) {
+      state.weatherIndex = idx % WEATHERS.length;
+      const w = WEATHERS[state.weatherIndex];
+      state.weather = w.key;
+      document.getElementById('weatherPill').textContent = w.label;
+      chillAudio.setWeather(state.weather);
+      addLog(`Thời tiết chuyển sang ${w.label}.`);
+      showToast(`Thời tiết: ${w.label}`);
+    }
+
+    // =========================================================
+    // 4. PARTICLE SYSTEMS (VERTICAL RAIN & STRAIGHT SNOW)
+    // =========================================================
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    let W = canvas.width = window.innerWidth;
+    let H = canvas.height = window.innerHeight;
+
+    window.addEventListener('resize', () => {
+      W = canvas.width = window.innerWidth;
+      H = canvas.height = window.innerHeight;
+      initParticles();
+    });
+
+    let rainDrops = [];
+    let snowFlakes = [];
+    let fireflies = [];
+    let waterDrips = [];
+
+    function initParticles() {
+      rainDrops = Array.from({ length: 140 }, () => ({
+        x: Math.random() * W,
+        y: Math.random() * H,
+        len: 14 + Math.random() * 14,
+        speed: 12 + Math.random() * 8,
+        alpha: 0.25 + Math.random() * 0.45
+      }));
+
+      snowFlakes = Array.from({ length: 110 }, () => ({
+        x: Math.random() * W,
+        y: Math.random() * H,
+        r: 2 + Math.random() * 3.5,
+        speed: 1.4 + Math.random() * 1.8,
+        wobbleOffset: Math.random() * Math.PI * 2,
+        alpha: 0.55 + Math.random() * 0.45
+      }));
+
+      fireflies = Array.from({ length: 24 }, () => ({
+        x: W * 0.2 + Math.random() * W * 0.6,
+        y: H * 0.35 + Math.random() * H * 0.4,
+        r: 2 + Math.random() * 2.5,
+        phase: Math.random() * Math.PI * 2,
+        hue: [48, 150, 195, 320][Math.floor(Math.random() * 4)]
+      }));
+    }
+    initParticles();
+
+    // =========================================================
+    // 5. SIMULATION TICK
+    // =========================================================
+    function updateSimulation(dt) {
+      if (state.paused) return;
+      const step = dt * state.speed;
+
+      state.timeOfDay += step * 0.045;
+      if (state.timeOfDay >= 1) {
+        state.timeOfDay = 0;
+        state.day += 1;
+        state.coins += 35;
+        addLog(`Sang ngày mới! Nhận thưởng +35 🪙.`);
+        setWeatherByIndex(state.weatherIndex + 1);
+      }
+
+      if (state.protectedTimer > 0) {
+        state.protectedTimer = Math.max(0, state.protectedTimer - step);
+      }
+
+      const isProtected = state.protectedTimer > 0;
+      const w = state.weather;
+
+      if (w === 'rain' || w === 'flood') {
+        const rate = w === 'flood' ? 2.4 : 1.3;
+        state.water = Math.min(100, state.water + rate * step);
+        if (!isProtected) {
+          state.wetLevel = Math.min(1, state.wetLevel + (w === 'flood' ? 0.055 : 0.03) * step);
+        }
+        state.wiltLevel = Math.max(0, state.wiltLevel - 0.04 * step);
+        state.snowLevel = Math.max(0, state.snowLevel - 0.08 * step);
+      } else if (w === 'hot' || w === 'sunny') {
+        const drain = w === 'hot' ? 2.2 : 1.0;
+        state.water = Math.max(0, state.water - drain * step);
+        state.wetLevel = Math.max(0, state.wetLevel - 0.04 * step);
+        state.snowLevel = Math.max(0, state.snowLevel - 0.08 * step);
+
+        if (!isProtected && (w === 'hot' || state.water < 45)) {
+          const wiltRate = w === 'hot' ? 0.045 : 0.025;
+          state.wiltLevel = Math.min(1, state.wiltLevel + wiltRate * step);
+        }
+      } else if (w === 'snow') {
+        state.energy = Math.max(10, state.energy - 1.2 * step);
+        state.wetLevel = Math.max(0, state.wetLevel - 0.03 * step);
+        if (!isProtected) {
+          state.snowLevel = Math.min(1, state.snowLevel + 0.045 * step);
+        }
+      }
+
+      if (!state.hasBugs && Math.random() < 0.015 * step) {
+        state.hasBugs = true;
+        showToast('Có sâu trên tán lá! Hãy bắt sâu ngay!', true);
+      }
+
+      const neglectPenalty = (state.wetLevel * 1.4) + (state.wiltLevel * 1.8) + (state.snowLevel * 1.5) + (state.hasBugs ? 1.5 : 0);
+      if (neglectPenalty > 0.6) {
+        state.health = Math.max(5, state.health - neglectPenalty * 0.45 * step);
+        state.stability = Math.max(10, state.stability - neglectPenalty * 0.35 * step);
+      } else {
+        state.health = Math.min(100, state.health + 0.7 * step);
+        state.stability = Math.min(100, state.stability + 0.6 * step);
+      }
+
+      state.nutrition = Math.max(10, state.nutrition - 0.45 * step);
+      if (w !== 'snow') {
+        state.energy = Math.min(100, state.energy + 0.4 * step);
+      }
+
+      if (state.wetLevel > 0.35 && Math.random() < state.wetLevel * 0.25) {
+        waterDrips.push({
+          x: W * 0.5 + (Math.random() - 0.5) * 140,
+          y: H * 0.48 + (Math.random() - 0.5) * 40,
+          vy: 2 + Math.random() * 2,
+          alpha: 0.85
+        });
+      }
+
+      updateHUD();
+    }
+
+    function updateHUD() {
+      document.getElementById('dayPill').textContent = `📅 Ngày ${state.day}`;
+      document.getElementById('coinPill').textContent = `🪙 ${Math.floor(state.coins)}`;
+
+      const setBar = (idVal, idBar, val) => {
+        const v = Math.round(val);
+        document.getElementById(idVal).textContent = `${v}%`;
+        document.getElementById(idBar).style.width = `${v}%`;
+      };
+      setBar('valWater', 'barWater', state.water);
+      setBar('valHealth', 'barHealth', state.health);
+      setBar('valNutrition', 'barNutrition', state.nutrition);
+      setBar('valEnergy', 'barEnergy', state.energy);
+      setBar('valStability', 'barStability', state.stability);
+
+      const soilEl = document.getElementById('valSoil');
+      if (state.wetLevel > 0.55 || state.water > 92) {
+        soilEl.textContent = 'Ngập úng ướt';
+        soilEl.style.color = '#f87171';
+      } else if (state.wiltLevel > 0.5 || state.water < 35) {
+        soilEl.textContent = 'Khô hạn nứt nẻ';
+        soilEl.style.color = '#fbbf24';
+      } else if (state.snowLevel > 0.5) {
+        soilEl.textContent = 'Đóng tuyết lạnh';
+        soilEl.style.color = '#93c5fd';
+      } else {
+        soilEl.textContent = 'Ẩm tốt';
+        soilEl.style.color = '#38bdf8';
+      }
+
+      document.getElementById('cntMagicWater').textContent = state.items.magicWater;
+      document.getElementById('cntPesticide').textContent = state.items.pesticide;
+      document.getElementById('cntSacredSeed').textContent = state.items.sacredSeed;
+
+      document.getElementById('actWater').classList.toggle('urgent', state.wiltLevel > 0.45 || state.water < 40);
+      document.getElementById('actSoil').classList.toggle('urgent', state.wetLevel > 0.45);
+      document.getElementById('actProtect').classList.toggle('urgent', state.snowLevel > 0.45);
+      document.getElementById('actBug').classList.toggle('urgent', state.hasBugs);
+    }
+
+    // =========================================================
+    // 6. BEAUTIFUL UNIFIED RENDERING (SKY, TREE, WEATHER STATES)
+    // =========================================================
+    function lerpColor(hex1, hex2, t) {
+      const c1 = parseInt(hex1.slice(1), 16);
+      const c2 = parseInt(hex2.slice(1), 16);
+      const r1 = (c1 >> 16) & 255, g1 = (c1 >> 8) & 255, b1 = c1 & 255;
+      const r2 = (c2 >> 16) & 255, g2 = (c2 >> 8) & 255, b2 = c2 & 255;
+      const r = Math.round(r1 + (r2 - r1) * t);
+      const g = Math.round(g1 + (g2 - g1) * t);
+      const b = Math.round(b1 + (b2 - b1) * t);
+      return `rgb(${r}, ${g}, ${b})`;
+    }
+
+    function render(now) {
+      const t = now * 0.001;
+      const wConfig = WEATHERS[state.weatherIndex];
+
+      const skyGrad = ctx.createLinearGradient(0, 0, 0, H * 0.72);
+      skyGrad.addColorStop(0.0, wConfig.skyTop);
+      skyGrad.addColorStop(0.55, wConfig.skyMid);
+      skyGrad.addColorStop(1.0, wConfig.skyBot);
+      ctx.fillStyle = skyGrad;
+      ctx.fillRect(0, 0, W, H);
+
+      ctx.save();
+      for (let i = 0; i < 28; i++) {
+        const sx = ((i * 197) % W);
+        const sy = ((i * 89) % (H * 0.42));
+        const twinkle = 0.25 + 0.35 * Math.sin(t * 2 + i);
+        ctx.fillStyle = `rgba(255, 255, 255, ${twinkle})`;
+        ctx.beginPath();
+        ctx.arc(sx, sy, (i % 2) + 1.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+
+      if (wConfig.sunColor) {
+        const sunX = W * 0.78;
+        const sunY = H * 0.25;
+        const halo = ctx.createRadialGradient(sunX, sunY, 8, sunX, sunY, 85);
+        halo.addColorStop(0, wConfig.sunColor);
+        halo.addColorStop(0.35, 'rgba(255, 255, 255, 0.35)');
+        halo.addColorStop(1, 'rgba(255, 255, 255, 0)');
+        ctx.fillStyle = halo;
+        ctx.beginPath();
+        ctx.arc(sunX, sunY, 85, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = wConfig.sunColor;
+        ctx.beginPath();
+        ctx.arc(sunX, sunY, 24, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      const horizonY = H * 0.64;
+      ctx.fillStyle = wConfig.mountainFar;
+      ctx.beginPath();
+      ctx.moveTo(0, horizonY);
+      ctx.lineTo(W * 0.18, horizonY - H * 0.14);
+      ctx.lineTo(W * 0.42, horizonY - H * 0.05);
+      ctx.lineTo(W * 0.68, horizonY - H * 0.17);
+      ctx.lineTo(W * 0.88, horizonY - H * 0.08);
+      ctx.lineTo(W, horizonY - H * 0.13);
+      ctx.lineTo(W, horizonY + 20);
+      ctx.lineTo(0, horizonY + 20);
+      ctx.closePath();
+      ctx.fill();
+
+      if (state.snowLevel > 0.15 || state.weather === 'snow') {
+        ctx.fillStyle = `rgba(241, 245, 249, ${Math.min(0.85, state.snowLevel + 0.3)})`;
+        ctx.beginPath();
+        ctx.moveTo(W * 0.18, horizonY - H * 0.14);
+        ctx.lineTo(W * 0.13, horizonY - H * 0.09);
+        ctx.lineTo(W * 0.23, horizonY - H * 0.09);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.moveTo(W * 0.68, horizonY - H * 0.17);
+        ctx.lineTo(W * 0.62, horizonY - H * 0.11);
+        ctx.lineTo(W * 0.74, horizonY - H * 0.11);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      const groundGrad = ctx.createLinearGradient(0, horizonY - 10, 0, H);
+      groundGrad.addColorStop(0, wConfig.groundTop);
+      groundGrad.addColorStop(1, wConfig.groundBot);
+      ctx.fillStyle = groundGrad;
+      ctx.fillRect(0, horizonY - 6, W, H - horizonY + 6);
+
+      drawBackgroundTrees(horizonY, t);
+
+      const cx = W * 0.5;
+      const baseY = H * 0.68;
+
+      ctx.fillStyle = state.snowLevel > 0.4
+        ? 'rgba(226, 232, 240, 0.55)'
+        : (state.wetLevel > 0.45 ? 'rgba(20, 110, 115, 0.65)' : 'rgba(74, 222, 128, 0.28)');
+      ctx.beginPath();
+      ctx.ellipse(cx, baseY + 6, Math.min(W * 0.38, 175), 34, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = state.wetLevel > 0.45
+        ? 'rgba(14, 116, 144, 0.78)'
+        : 'rgba(45, 165, 165, 0.45)';
+      ctx.beginPath();
+      ctx.ellipse(cx, baseY + 6, Math.min(W * 0.28, 125), 22, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      drawCrittersAndFlora(cx, baseY, t);
+      drawSacredTree(cx, baseY, t);
+      drawWeatherParticles(t);
+
+      fireflies.forEach((f, idx) => {
+        const fx = f.x + Math.sin(t * 1.2 + f.phase) * 14;
+        const fy = f.y + Math.cos(t * 0.9 + idx) * 10;
+        const alpha = 0.4 + 0.5 * Math.sin(t * 3 + f.phase);
+        ctx.fillStyle = `hsla(${f.hue}, 90%, 72%, ${alpha})`;
+        ctx.beginPath();
+        ctx.arc(fx, fy, f.r, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      if (state.protectedTimer > 0) {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.65)';
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.08)';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(cx, baseY - 105, 138, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      if (state.paused) {
+        ctx.save();
+        ctx.font = `bold 16px ${activeCanvasFontFamily}`;
+        ctx.fillStyle = 'rgba(248, 250, 252, 0.85)';
+        ctx.textAlign = 'center';
+        ctx.fillText('TẠM DỪNG', cx, baseY - 215);
+        ctx.restore();
+      }
+    }
+
+    function drawBackgroundTrees(horizonY, t) {
+      const positions = [0.08, 0.17, 0.83, 0.92];
+      positions.forEach((ratio, idx) => {
+        const tx = W * ratio;
+        const ty = horizonY + 4;
+        ctx.fillStyle = '#3e2723';
+        ctx.fillRect(tx - 3, ty - 26, 6, 26);
+
+        let leafColor = idx % 2 === 0 ? '#1b4d3e' : '#24634f';
+        if (state.wiltLevel > 0.4) leafColor = lerpColor(leafColor, '#854d0e', state.wiltLevel * 0.7);
+        ctx.fillStyle = leafColor;
+
+        if (idx % 2 === 0) {
+          for (let layer = 0; layer < 3; layer++) {
+            ctx.beginPath();
+            ctx.moveTo(tx, ty - 56 + layer * 11);
+            ctx.lineTo(tx - 16 + layer * 2, ty - 34 + layer * 11);
+            ctx.lineTo(tx + 16 - layer * 2, ty - 34 + layer * 11);
+            ctx.closePath();
+            ctx.fill();
+          }
+        } else {
+          ctx.beginPath();
+          ctx.arc(tx, ty - 36, 18, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        if (state.snowLevel > 0.25) {
+          ctx.fillStyle = `rgba(248, 250, 252, ${state.snowLevel * 0.9})`;
+          ctx.beginPath();
+          ctx.arc(tx, ty - 42, 13, Math.PI, 0);
+          ctx.fill();
+        }
+      });
+    }
+
+    function drawCrittersAndFlora(cx, baseY, t) {
+      [-56, 56].forEach((offsetX, i) => {
+        const bx = cx + offsetX;
+        const by = baseY - 2 + Math.sin(t * 3 + i) * 1.5;
+        ctx.fillStyle = '#f8fafc';
+        ctx.beginPath();
+        ctx.ellipse(bx, by, 8, 6.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(bx + (i === 0 ? 3 : -3), by - 6, 5.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.ellipse(bx + (i === 0 ? 1 : -1), by - 14, 2, 5.5, -0.15, 0, Math.PI * 2);
+        ctx.ellipse(bx + (i === 0 ? 5 : -5), by - 14, 2, 5.5, 0.15, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      [-82, -68, 72, 86].forEach((mxOffset, i) => {
+        const mx = cx + mxOffset;
+        const my = baseY + 6 + (i % 2) * 4;
+        ctx.fillStyle = '#fef3c7';
+        ctx.fillRect(mx - 2, my - 5, 4, 6);
+        ctx.fillStyle = i % 2 === 0 ? '#ef4444' : '#a855f7';
+        ctx.beginPath();
+        ctx.arc(mx, my - 5, 5.5, Math.PI, 0);
+        ctx.fill();
+      });
+    }
+
+    function drawSacredTree(cx, baseY, t) {
+      const scale = 0.92 + (state.growthStage - 1) * 0.2;
+      const sway = Math.sin(t * 1.4) * (2.5 - state.snowLevel * 1.5);
+      const droopY = state.wiltLevel * 16 + state.wetLevel * 7 + state.snowLevel * 6;
+
+      ctx.save();
+      ctx.translate(cx, baseY);
+      ctx.scale(scale, scale);
+
+      const trunkGrad = ctx.createLinearGradient(-24, 0, 24, 0);
+      trunkGrad.addColorStop(0, '#4a2c18');
+      trunkGrad.addColorStop(0.5, '#6f4326');
+      trunkGrad.addColorStop(1, '#3b2110');
+      ctx.fillStyle = trunkGrad;
+
+      ctx.beginPath();
+      ctx.moveTo(-36, 8);
+      ctx.quadraticCurveTo(-18, -8, -13, -45);
+      ctx.lineTo(-10, -110);
+      ctx.lineTo(10, -110);
+      ctx.lineTo(13, -45);
+      ctx.quadraticCurveTo(18, -8, 36, 8);
+      ctx.quadraticCurveTo(14, 2, 6, 8);
+      ctx.quadraticCurveTo(0, -4, -6, 8);
+      ctx.quadraticCurveTo(-14, 2, -36, 8);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.strokeStyle = 'rgba(28, 15, 7, 0.45)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(-4, -10);
+      ctx.quadraticCurveTo(-2, -55, -5, -95);
+      ctx.moveTo(4, -5);
+      ctx.quadraticCurveTo(6, -50, 3, -90);
+      ctx.stroke();
+
+      ctx.strokeStyle = '#5c361d';
+      ctx.lineWidth = 8;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(0, -95);
+      ctx.quadraticCurveTo(-32 + sway * 0.4, -120 + droopY * 0.5, -52 + sway * 0.6, -135 + droopY);
+      ctx.moveTo(0, -95);
+      ctx.quadraticCurveTo(32 + sway * 0.4, -120 + droopY * 0.5, 52 + sway * 0.6, -135 + droopY);
+      ctx.moveTo(0, -102);
+      ctx.lineTo(sway * 0.7, -155 + droopY * 0.5);
+      ctx.stroke();
+
+      let baseDark = '#15603e';
+      let baseMid  = '#228b57';
+      let baseLite = '#34b371';
+
+      if (state.wetLevel > 0.05) {
+        baseDark = lerpColor(baseDark, '#0c3b38', state.wetLevel * 0.85);
+        baseMid  = lerpColor(baseMid,  '#13524d', state.wetLevel * 0.85);
+        baseLite = lerpColor(baseLite, '#1d7068', state.wetLevel * 0.85);
+      }
+      if (state.wiltLevel > 0.05) {
+        baseDark = lerpColor(baseDark, '#713f12', state.wiltLevel * 0.9);
+        baseMid  = lerpColor(baseMid,  '#a16207', state.wiltLevel * 0.9);
+        baseLite = lerpColor(baseLite, '#ca8a04', state.wiltLevel * 0.9);
+      }
+
+      const clusters = [
+        { x: -56, y: -124, r: 34, col: baseDark },
+        { x:  56, y: -124, r: 34, col: baseDark },
+        { x:   0, y: -116, r: 38, col: baseDark },
+        { x: -46, y: -152, r: 36, col: baseMid },
+        { x:  46, y: -152, r: 36, col: baseMid },
+        { x: -22, y: -134, r: 35, col: baseMid },
+        { x:  22, y: -134, r: 35, col: baseMid },
+        { x: -24, y: -174, r: 32, col: baseLite },
+        { x:  24, y: -174, r: 32, col: baseLite },
+        { x:   0, y: -186, r: 36, col: baseLite },
+        { x:   0, y: -154, r: 34, col: baseLite }
+      ];
+
+      clusters.forEach((c, idx) => {
+        const cxPos = c.x + sway * (0.6 + (idx % 3) * 0.15);
+        const cyPos = c.y + droopY * (Math.abs(c.x) / 60 + 0.35);
+
+        ctx.fillStyle = c.col;
+        ctx.beginPath();
+        const rx = c.r * (1 + state.wiltLevel * 0.08);
+        const ry = c.r * (1 - state.wiltLevel * 0.14);
+        ctx.ellipse(cxPos, cyPos, rx, ry, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.1)';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        if (state.wetLevel > 0.25) {
+          ctx.fillStyle = `rgba(125, 211, 252, ${state.wetLevel * 0.22})`;
+          ctx.beginPath();
+          ctx.arc(cxPos - rx * 0.25, cyPos - ry * 0.25, rx * 0.45, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        if (state.snowLevel > 0.12 && c.y <= -134) {
+          ctx.fillStyle = `rgba(248, 250, 252, ${Math.min(0.95, state.snowLevel * 1.15)})`;
+          ctx.beginPath();
+          ctx.ellipse(
+            cxPos,
+            cyPos - ry * 0.48,
+            rx * (0.65 + state.snowLevel * 0.32),
+            ry * (0.28 + state.snowLevel * 0.25),
+            0,
+            Math.PI,
+            0
+          );
+          ctx.fill();
+        }
+      });
+
+      const runes = [
+        { x: -16 + sway, y: -158 + droopY * 0.5 },
+        { x:  18 + sway, y: -164 + droopY * 0.5 },
+        { x:   0 + sway, y: -138 + droopY * 0.5 }
+      ];
+      ctx.strokeStyle = state.wiltLevel > 0.5
+        ? 'rgba(253, 224, 71, 0.35)'
+        : 'rgba(167, 243, 208, 0.78)';
+      ctx.lineWidth = 2;
+      runes.forEach(r => {
+        ctx.beginPath();
+        ctx.arc(r.x, r.y - 4, 3.5, 0, Math.PI * 2);
+        ctx.moveTo(r.x - 4, r.y + 3);
+        ctx.arc(r.x - 3, r.y + 2, 3, 0, Math.PI * 2);
+        ctx.moveTo(r.x + 6, r.y + 2);
+        ctx.arc(r.x + 3, r.y + 2, 3, 0, Math.PI * 2);
+        ctx.stroke();
+      });
+
+      const berries = [
+        { x: -42 + sway, y: -128 + droopY, color: '#fbbf24' },
+        { x:  42 + sway, y: -128 + droopY, color: '#fb7185' },
+        { x: -24 + sway, y: -145 + droopY * 0.7, color: '#38bdf8' },
+        { x:  26 + sway, y: -145 + droopY * 0.7, color: '#c084fc' }
+      ];
+      berries.forEach(b => {
+        ctx.fillStyle = b.color;
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      if (state.hasBugs) {
+        ctx.fillStyle = '#ef4444';
+        ctx.beginPath();
+        ctx.arc(28 + sway, -152 + droopY * 0.6, 6, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.restore();
+    }
+
+    function drawWeatherParticles(t) {
+      if (state.weather === 'rain' || state.weather === 'flood') {
+        const count = state.weather === 'flood' ? rainDrops.length : Math.floor(rainDrops.length * 0.65);
+        ctx.strokeStyle = 'rgba(186, 230, 253, 0.55)';
+        ctx.lineWidth = 1.4;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        for (let i = 0; i < count; i++) {
+          const d = rainDrops[i];
+          if (!state.paused) {
+            d.y += d.speed * state.speed;
+            if (d.y > H) {
+              d.y = -d.len;
+              d.x = Math.random() * W;
+            }
+          }
+          ctx.moveTo(d.x, d.y);
+          ctx.lineTo(d.x, d.y + d.len);
+        }
+        ctx.stroke();
+      }
+
+      if (state.weather === 'snow') {
+        for (let i = 0; i < snowFlakes.length; i++) {
+          const s = snowFlakes[i];
+          if (!state.paused) {
+            s.y += s.speed * state.speed;
+            if (s.y > H) {
+              s.y = -10;
+              s.x = Math.random() * W;
+            }
+          }
+          const drawX = s.x + Math.sin(t * 1.5 + s.wobbleOffset) * 3;
+          ctx.fillStyle = `rgba(255, 255, 255, ${s.alpha})`;
+          ctx.beginPath();
+          ctx.arc(drawX, s.y, s.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      for (let i = waterDrips.length - 1; i >= 0; i--) {
+        const drip = waterDrips[i];
+        if (!state.paused) {
+          drip.y += drip.vy * state.speed;
+          drip.alpha -= 0.015;
+        }
+        if (drip.alpha <= 0 || drip.y > H * 0.72) {
+          waterDrips.splice(i, 1);
+          continue;
+        }
+        ctx.fillStyle = `rgba(125, 211, 252, ${drip.alpha})`;
+        ctx.beginPath();
+        ctx.arc(drip.x, drip.y, 2.3, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // =========================================================
+    // 7. PLAYER INTERACTIONS & CONTROLS
+    // =========================================================
+    document.getElementById('weatherPill').addEventListener('click', () => {
+      setWeatherByIndex(state.weatherIndex + 1);
+    });
+
+    document.getElementById('btnAudio').addEventListener('click', () => {
+      chillAudio.toggle();
+    });
+
+    document.getElementById('btnPause').addEventListener('click', (e) => {
+      state.paused = !state.paused;
+      e.target.textContent = state.paused ? '▶️' : '⏸';
+      showToast(state.paused ? 'Đã tạm dừng thời gian' : 'Tiếp tục chăm sóc cây');
+    });
+
+    document.getElementById('btnSpeed').addEventListener('click', (e) => {
+      state.speed = state.speed === 1 ? 2 : (state.speed === 2 ? 4 : 1);
+      e.target.textContent = `⚡ x${state.speed}`;
+    });
+
+    document.getElementById('actWater').addEventListener('click', () => {
+      state.water = Math.min(100, state.water + 18);
+      state.wiltLevel = Math.max(0, state.wiltLevel - 0.45);
+      state.health = Math.min(100, state.health + 4);
+      addLog('Tưới nước mát giúp lá tươi tỉnh trở lại.');
+      showToast('💧 Đã tưới nước! Cây giảm héo úa.');
+    });
+
+    document.getElementById('actBug').addEventListener('click', () => {
+      if (state.hasBugs) {
+        state.hasBugs = false;
+        state.coins += 15;
+        state.health = Math.min(100, state.health + 8);
+        addLog('Bắt sạch sâu trên tán lá (+15 🪙).');
+        showToast('🐛 Đã bắt hết sâu! +15 🪙');
+      } else {
+        showToast('Tán lá hiện đang sạch sâu!');
+      }
+    });
+
+    document.getElementById('actFertilize').addEventListener('click', () => {
+      if (state.coins < 10) return showToast('Không đủ 10 🪙 để bón phân!', true);
+      state.coins -= 10;
+      state.nutrition = Math.min(100, state.nutrition + 25);
+      state.growthStage = Math.min(1.35, state.growthStage + 0.04);
+      state.wiltLevel = Math.max(0, state.wiltLevel - 0.25);
+      addLog('Bón phân hữu cơ giúp cây lớn mạnh.');
+      showToast('🌿 Đã bón phân! Dinh dưỡng +25%');
+    });
+
+    document.getElementById('actPrune').addEventListener('click', () => {
+      state.stability = Math.min(100, state.stability + 15);
+      state.wiltLevel = Math.max(0, state.wiltLevel - 0.35);
+      state.snowLevel = Math.max(0, state.snowLevel - 0.35);
+      addLog('Cắt tỉa cành héo và rũ tuyết đọng.');
+      showToast('✂️ Đã cắt tỉa gọn gàng!');
+    });
+
+    document.getElementById('actSoil').addEventListener('click', () => {
+      if (state.wetLevel > 0.1 || state.water > 85) {
+        state.wetLevel = Math.max(0, state.wetLevel - 0.55);
+        state.water = Math.max(65, state.water - 18);
+        addLog('Khơi thông rãnh thoát nước, giảm ẩm ướt ngập úng.');
+        showToast('🔍 Đã thoát nước chống úng cho rễ!');
+      } else {
+        showToast('🔍 Đất đang thông thoáng, độ ẩm ổn định.');
+      }
+    });
+
+    document.getElementById('actProtect').addEventListener('click', () => {
+      state.protectedTimer = 18;
+      state.snowLevel = Math.max(0, state.snowLevel - 0.55);
+      state.wetLevel = Math.max(0, state.wetLevel - 0.35);
+      state.wiltLevel = Math.max(0, state.wiltLevel - 0.35);
+      addLog('Kích hoạt màn chắn bảo vệ & sưởi ấm tán cây.');
+      showToast('🛡️ Đã bật khiên bảo vệ & tan tuyết!');
+    });
+
+    document.getElementById('useMagicWater').addEventListener('click', () => {
+      if (state.items.magicWater <= 0) return showToast('Hết Nước Phép! Hãy mua thêm ở Shop.', true);
+      state.items.magicWater--;
+      state.water = 80;
+      state.wetLevel = 0;
+      state.wiltLevel = 0;
+      state.health = Math.min(100, state.health + 30);
+      addLog('Dùng Nước Phép phục hồi toàn diện.');
+      showToast('💧 Nước Phép: Cân bằng ẩm & +30% sức khỏe!');
+    });
+
+    document.getElementById('usePesticide').addEventListener('click', () => {
+      if (state.items.pesticide <= 0) return showToast('Hết Thuốc Sâu! Hãy mua thêm ở Shop.', true);
+      state.items.pesticide--;
+      state.hasBugs = false;
+      state.stability = Math.min(100, state.stability + 25);
+      addLog('Phun Thuốc Sâu thảo mộc bảo vệ tán lá.');
+      showToast('🧪 Thuốc Sâu: Sạch sâu & +25% ổn định!');
+    });
+
+    document.getElementById('useSacredSeed').addEventListener('click', () => {
+      if (state.items.sacredSeed <= 0) return showToast('Hết Hạt Thần! Hãy mua thêm ở Shop.', true);
+      state.items.sacredSeed--;
+      state.snowLevel = 0;
+      state.wiltLevel = 0;
+      state.wetLevel = 0;
+      state.energy = 100;
+      state.health = 100;
+      state.growthStage = Math.min(1.4, state.growthStage + 0.08);
+      addLog('Gieo Hạt Thần Sinh Mệnh: Cây bừng sức sống!');
+      showToast('🌰 Hạt Thần: Hồi phục 100% sinh lực!');
+    });
+
+    const openModal = (id) => document.getElementById(id).classList.add('open');
+    const closeModal = (id) => document.getElementById(id).classList.remove('open');
+
+    document.getElementById('btnOpenFont').addEventListener('click', () => openModal('modalFont'));
+    document.getElementById('btnShop').addEventListener('click', () => openModal('modalShop'));
+
+    document.getElementById('btnLog').addEventListener('click', () => {
+      document.getElementById('infoModalTitle').textContent = 'Nhật Ký Chăm Cây';
+      document.getElementById('infoModalList').innerHTML = state.logs
+        .map(l => `<div class="log-entry">${l}</div>`).join('');
+      openModal('modalInfo');
+    });
+
+    document.getElementById('btnBadges').addEventListener('click', () => {
+      document.getElementById('infoModalTitle').textContent = 'Huy Hiệu Sinh Mệnh';
+      const badges = [
+        { name: '🌱 Người Gieo Mầm', desc: 'Bắt đầu hành trình chăm sóc Cây Thần.', unlocked: true },
+        { name: '☀️ Vượt Nắng Hạn', desc: 'Giữ cây khỏe mạnh qua thời tiết khắc nghiệt.', unlocked: state.health >= 85 },
+        { name: '❄️ Chống Chọi Băng Giá', desc: 'Bảo vệ tán lá không bị đóng tuyết.', unlocked: state.snowLevel < 0.2 && state.day >= 2 },
+        { name: '🌳 Đại Thụ Trường Tồn', desc: 'Đạt Ngày 3 với độ ổn định trên 90%.', unlocked: state.day >= 3 && state.stability >= 90 }
+      ];
+      document.getElementById('infoModalList').innerHTML = badges
+        .map(b => `<div class="log-entry" style="opacity:${b.unlocked ? 1 : 0.45}">
+          <div style="color:#4ade80;">${b.name} ${b.unlocked ? '✅' : '🔒'}</div>
+          <div style="font-size:0.88em;color:#9eb3ad;">${b.desc}</div>
+        </div>`).join('');
+      openModal('modalInfo');
+    });
+
+    document.getElementById('btnSnap').addEventListener('click', () => {
+      const link = document.createElement('a');
+      link.download = `cay-than-ngay-${state.day}.png`;
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+      showToast('📷 Đã lưu ảnh chụp Cây Thần!');
+    });
+
+    document.querySelectorAll('[data-close]').forEach(btn => {
+      btn.addEventListener('click', () => closeModal(btn.getAttribute('data-close')));
+    });
+
+    document.querySelectorAll('[data-buy]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const key = btn.getAttribute('data-buy');
+        const cost = Number(btn.getAttribute('data-cost'));
+        if (state.coins < cost) return showToast('Không đủ xu để mua vật phẩm!', true);
+        state.coins -= cost;
+        state.items[key] += 1;
+        updateHUD();
+        showToast('Mua vật phẩm thành công!');
+      });
+    });
+
+    // =========================================================
+    // 8. MAIN LOOP
+    // =========================================================
+    let lastTime = performance.now();
+    function loop(now) {
+      const dt = Math.min(0.1, (now - lastTime) / 1000);
+      lastTime = now;
+
+      updateSimulation(dt);
+      render(now);
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
